@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>番茄钟</title>
+<style>
+  :root {
+    --work: #e74c3c;
+    --work-light: #fde8e5;
+    --work-dark: #c0392b;
+    --break: #27ae60;
+    --break-light: #e8f8ef;
+    --break-dark: #1e8449;
+    --bg: #fafafa;
+    --card: #ffffff;
+    --text: #2c3e50;
+    --text-secondary: #7f8c8d;
+    --shadow: 0 2px 16px rgba(0,0,0,0.08);
+    --radius: 20px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.5s;
+  }
+  body.work-mode { background: linear-gradient(135deg, #fafafa 0%, #fde8e5 100%); }
+  body.break-mode { background: linear-gradient(135deg, #fafafa 0%, #e8f8ef 100%); }
+
+  .app {
+    background: var(--card);
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+    padding: 48px 40px 36px;
+    text-align: center;
+    width: 380px;
+    max-width: 90vw;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: #f0f0f0;
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 32px;
+  }
+  .tab {
+    flex: 1;
+    padding: 8px 0;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-secondary);
+    transition: all 0.3s;
+  }
+  .tab.active {
+    background: #fff;
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .tab.work.active { color: var(--work); }
+  .tab.break.active { color: var(--break); }
+
+  .timer-ring {
+    position: relative;
+    width: 240px;
+    height: 240px;
+    margin: 0 auto 32px;
+  }
+  .timer-ring svg {
+    transform: rotate(-90deg);
+    width: 100%;
+    height: 100%;
+  }
+  .timer-ring .bg-circle {
+    fill: none;
+    stroke: #eee;
+    stroke-width: 8;
+  }
+  .timer-ring .progress-circle {
+    fill: none;
+    stroke: var(--work);
+    stroke-width: 8;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.9s linear, stroke 0.5s;
+  }
+  body.break-mode .progress-circle { stroke: var(--break); }
+
+  .timer-text {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 56px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -1px;
+  }
+
+  .status {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 28px;
+    height: 20px;
+    transition: color 0.3s;
+  }
+  body.work-mode .status { color: var(--work-dark); }
+  body.break-mode .status { color: var(--break-dark); }
+
+  .buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+  }
+  .btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: none;
+    font-size: 22px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn:active { transform: scale(0.92); }
+
+  .btn-start {
+    width: 64px; height: 64px;
+    background: var(--work);
+    color: #fff;
+    font-size: 26px;
+    box-shadow: 0 4px 14px rgba(231,76,60,0.35);
+  }
+  .btn-start:hover { background: var(--work-dark); transform: scale(1.05); }
+  .btn-start:active { transform: scale(0.95); }
+  body.break-mode .btn-start {
+    background: var(--break);
+    box-shadow: 0 4px 14px rgba(39,174,96,0.35);
+  }
+  body.break-mode .btn-start:hover { background: var(--break-dark); }
+
+  .btn-secondary {
+    background: #f5f5f5;
+    color: var(--text-secondary);
+  }
+  .btn-secondary:hover { background: #e8e8e8; color: var(--text); }
+
+  .counter {
+    margin-top: 28px;
+    font-size: 15px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .counter .count {
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--text);
+  }
+
+  @media (max-width: 420px) {
+    .app { padding: 32px 20px 24px; }
+    .timer-ring { width: 200px; height: 200px; }
+    .timer-text { font-size: 46px; }
+    .btn-start { width: 56px; height: 56px; font-size: 22px; }
+    .btn { width: 44px; height: 44px; font-size: 18px; }
+  }
+</style>
+</head>
+<body class="work-mode">
+
+<div class="app">
+  <div class="tabs">
+    <button class="tab work active" onclick="switchMode('work')">工作</button>
+    <button class="tab break" onclick="switchMode('break')">休息</button>
+  </div>
+
+  <div class="timer-ring">
+    <svg viewBox="0 0 240 240">
+      <circle class="bg-circle" cx="120" cy="120" r="112"/>
+      <circle class="progress-circle" cx="120" cy="120" r="112"
+              stroke-dasharray="703.72" stroke-dashoffset="0"/>
+    </svg>
+    <div class="timer-text">25:00</div>
+  </div>
+
+  <div class="status">准备开始</div>
+
+  <div class="buttons">
+    <button class="btn btn-secondary" onclick="reset()" title="重置">↺</button>
+    <button class="btn btn-start" id="btnStart" onclick="toggleTimer()" title="开始">▶</button>
+    <button class="btn btn-secondary" onclick="skip()" title="跳过">⏭</button>
+  </div>
+
+  <div class="counter">🍅 × <span class="count" id="pomoCount">0</span></div>
+</div>
+
+<script>
+const WORK_TIME = 25 * 60;
+const BREAK_TIME = 5 * 60;
+
+const circle = document.querySelector('.progress-circle');
+const circumference = 2 * Math.PI * 112; // ~703.72
+circle.style.strokeDasharray = circumference;
+circle.style.strokeDashoffset = '0';
+
+let mode = 'work';
+let timeLeft = WORK_TIME;
+let totalTime = WORK_TIME;
+let timerId = null;
+let pomodoros = 0;
+
+const timerText = document.querySelector('.timer-text');
+const statusEl = document.querySelector('.status');
+const btnStart = document.getElementById('btnStart');
+const pomoCountEl = document.getElementById('pomoCount');
+const body = document.body;
+const tabWork = document.querySelector('.tab.work');
+const tabBreak = document.querySelector('.tab.break');
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+}
+
+function updateDisplay() {
+  timerText.textContent = formatTime(timeLeft);
+  const fraction = 1 - timeLeft / totalTime;
+  circle.style.strokeDashoffset = circumference * fraction;
+
+  // Update document title for tab display
+  const label = mode === 'work' ? '工作' : '休息';
+  document.title = formatTime(timeLeft) + ' - ' + label;
+}
+
+function updateStatus(msg) {
+  statusEl.textContent = msg;
+}
+
+function setRunningState(running) {
+  if (running) {
+    btnStart.textContent = '⏸';
+    btnStart.title = '暂停';
+  } else {
+    btnStart.textContent = '▶';
+    btnStart.title = '开始';
+  }
+}
+
+function tick() {
+  if (timeLeft <= 0) {
+    clearInterval(timerId);
+    timerId = null;
+    onTimerEnd();
+    return;
+  }
+  timeLeft--;
+  updateDisplay();
+}
+
+function onTimerEnd() {
+  setRunningState(false);
+  playSound();
+
+  if (mode === 'work') {
+    pomodoros++;
+    pomoCountEl.textContent = pomodoros;
+    notify('工作完成！', '休息一下吧，你值得拥有 🍵');
+    switchMode('break');
+    start();
+  } else {
+    notify('休息结束！', '准备好开始下一个番茄了吗？💪');
+    switchMode('work');
+    updateStatus('准备开始');
+  }
+}
+
+function start() {
+  if (timerId) return;
+  timerId = setInterval(tick, 1000);
+  setRunningState(true);
+  updateStatus(mode === 'work' ? '专注中...' : '休息中...');
+}
+
+function pause() {
+  if (!timerId) return;
+  clearInterval(timerId);
+  timerId = null;
+  setRunningState(false);
+  updateStatus('已暂停');
+}
+
+function toggleTimer() {
+  if (timerId) {
+    pause();
+  } else {
+    start();
+  }
+}
+
+function reset() {
+  if (timerId) {
+    clearInterval(timerId);
+    timerId = null;
+  }
+  timeLeft = totalTime;
+  setRunningState(false);
+  updateDisplay();
+  updateStatus('准备开始');
+}
+
+function skip() {
+  if (timerId) {
+    clearInterval(timerId);
+    timerId = null;
+  }
+  // Jump to end of current session
+  timeLeft = 0;
+  updateDisplay();
+  onTimerEnd();
+}
+
+function switchMode(newMode) {
+  if (mode === newMode) return;
+  if (timerId) {
+    clearInterval(timerId);
+    timerId = null;
+  }
+
+  mode = newMode;
+  if (mode === 'work') {
+    totalTime = WORK_TIME;
+    timeLeft = WORK_TIME;
+    body.className = 'work-mode';
+    tabWork.classList.add('active');
+    tabBreak.classList.remove('active');
+  } else {
+    totalTime = BREAK_TIME;
+    timeLeft = BREAK_TIME;
+    body.className = 'break-mode';
+    tabBreak.classList.add('active');
+    tabWork.classList.remove('active');
+  }
+  setRunningState(false);
+  updateDisplay();
+  updateStatus('准备开始');
+}
+
+function notify(title, body) {
+  if (!('Notification' in window)) return;
+  if (Notification.permission === 'granted') {
+    new Notification(title, { body, icon: '🍅' });
+  } else if (Notification.permission !== 'denied') {
+    Notification.requestPermission().then(p => {
+      if (p === 'granted') new Notification(title, { body, icon: '🍅' });
+    });
+  }
+}
+
+function playSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.15);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.15 + 0.4);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.15);
+      osc.stop(ctx.currentTime + i * 0.15 + 0.4);
+    });
+  } catch (e) {
+    // Audio not available, silently ignore
+  }
+}
+
+// Request notification permission on first user interaction
+document.addEventListener('click', function requestNotify() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+}, { once: true });
+
+// Initial render
+updateDisplay();
+</script>
+</body>
+</html>
